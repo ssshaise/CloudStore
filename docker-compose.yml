@@ -1,0 +1,56 @@
+services:
+  # --- Core Business Logic ---
+  user-service:
+    build: ./user-service
+    networks: [ecom-mesh]
+
+  inventory-service:
+    build: ./inventory-service
+    networks: [ecom-mesh]
+
+  order-service:
+    build: ./order-service
+    networks: [ecom-mesh]
+
+  # --- Expanded Services ---
+  cart-service:
+    build: ./cart-service
+    networks: [ecom-mesh]
+    depends_on:
+      - redis-cache # Ensures Redis boots before the cart
+
+  payment-service:
+    build: ./payment-service
+    networks: [ecom-mesh]
+
+  notification-service:
+    build: ./notification-service
+    networks: [ecom-mesh]
+
+  # --- Infrastructure ---
+  redis-cache:
+    image: redis:alpine
+    ports: ["6379:6379"]
+    networks: [ecom-mesh]
+
+  frontend:
+    build: ./frontend
+    ports: ["3000:80"]
+    networks: [ecom-mesh]
+
+  gateway:
+    build: ./nginx
+    ports: ["80:80"]
+    depends_on:
+      - user-service
+      - inventory-service
+      - order-service
+      - cart-service
+      - payment-service
+      - notification-service
+      - frontend
+    networks: [ecom-mesh]
+
+networks:
+  ecom-mesh:
+    driver: bridge
